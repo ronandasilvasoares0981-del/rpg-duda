@@ -1,40 +1,42 @@
 // Telas do mestre: painel de escolha e lista de fichas dos players
-import { ReactNode, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Crown, Search, Users } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowLeft, Crown, Dices, Search, Skull, Users } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { Sheet, mergeSheet } from '../types'
-import { Card } from '../components/ui'
+import { Sheet, VITALS, mergeSheet, vitalOf } from '../types'
+import { Bar, Card, FramedImg } from '../components/ui'
+import Topo from '../components/Topo'
 
-const Topo = ({ children }: { children?: ReactNode }) => (
-  <header className="flex h-16 items-center gap-3 border-b border-purple-500/30 bg-zinc-950 px-4">
-    <span className="text-lg font-bold tracking-wide text-amber-400 sm:text-xl">📖 RPG DUDA</span>
-    <span className="rounded bg-amber-400/15 px-2 py-0.5 text-xs text-amber-300">👑 Mestre</span>
-    <div className="ml-auto">{children}</div>
-  </header>
-)
-
-// Painel inicial: escolher entre a própria ficha e as fichas dos players
-export function Painel({ onOwn, onPlayers }: { onOwn: () => void; onPlayers: () => void }) {
+// Painel inicial: atalhos para tudo o que o mestre usa
+export function Painel({ onOwn, onPlayers, onNpcs, onMesa }: { onOwn: () => void; onPlayers: () => void; onNpcs: () => void; onMesa: () => void }) {
+  const [n, setN] = useState<{ players?: number; npcs?: number }>({})
+  useEffect(() => {
+    const cnt = (t: string) => supabase.from(t).select('*', { count: 'exact', head: true }).then(r => (r.error ? undefined : r.count ?? 0))
+    Promise.all([cnt('rpg_fichas'), cnt('rpg_npcs')]).then(([players, npcs]) => setN({ players, npcs }))
+  }, [])
   const opt = 'group flex flex-col items-center gap-3 rounded-2xl border border-purple-500/30 bg-zinc-900 p-8 text-center transition hover:border-amber-400 hover:bg-zinc-800'
+  const tiles = [
+    { onClick: onMesa, Icon: Dices, title: 'Mesa ao vivo', sub: 'Vida dos players e dados da mesa em tempo real', badge: '' },
+    { onClick: onPlayers, Icon: Users, title: 'Fichas dos players', sub: 'Ver e editar a ficha de qualquer jogador', badge: n.players === undefined ? '' : `${n.players} ficha${n.players === 1 ? '' : 's'}` },
+    { onClick: onNpcs, Icon: Skull, title: 'NPCs e Bosses', sub: 'Criar vários, duplicar e compartilhar com players', badge: n.npcs === undefined ? '' : `${n.npcs} NPC${n.npcs === 1 ? '' : 's'}` },
+    { onClick: onOwn, Icon: Crown, title: 'Minha ficha', sub: 'Abrir a ficha do seu personagem', badge: '' },
+  ]
   return (
     <div className="flex min-h-screen flex-col">
-      <Topo><button className="text-sm text-zinc-400 hover:text-amber-400" onClick={() => supabase.auth.signOut()}>Sair</button></Topo>
+      <Topo sair />
       <main className="mx-auto grid w-full max-w-3xl flex-1 content-center gap-6 p-4 sm:p-8">
         <div className="text-center">
           <h1 className="text-3xl font-bold text-amber-400">Painel do Mestre</h1>
           <p className="mt-1 text-zinc-400">O que você quer acessar?</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <button className={opt} onClick={onOwn}>
-            <Crown size={40} className="text-amber-400" />
-            <span className="text-xl font-bold text-amber-300">Minha ficha</span>
-            <span className="text-sm text-zinc-400">Abrir a ficha do seu personagem</span>
-          </button>
-          <button className={opt} onClick={onPlayers}>
-            <Users size={40} className="text-amber-400" />
-            <span className="text-xl font-bold text-amber-300">Fichas dos players</span>
-            <span className="text-sm text-zinc-400">Ver e editar a ficha de qualquer jogador</span>
-          </button>
+          {tiles.map(t => (
+            <button key={t.title} className={opt} onClick={t.onClick}>
+              <t.Icon size={40} className="text-amber-400" />
+              <span className="text-xl font-bold text-amber-300">{t.title}</span>
+              <span className="text-sm text-zinc-400">{t.sub}</span>
+              {t.badge && <span className="rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs text-amber-300">{t.badge}</span>}
+            </button>
+          ))}
         </div>
       </main>
     </div>
@@ -90,14 +92,13 @@ export function ListaPlayers({ myId, onBack, onOpen }: { myId: string; onBack: (
           {shown.map(({ user_id, updated_at, s }) => (
             <button key={user_id} onClick={() => onOpen(user_id)}
               className="fade flex items-center gap-4 rounded-2xl border border-purple-500/30 bg-zinc-900 p-4 text-left transition hover:border-amber-400 hover:bg-zinc-800">
-              <div className="h-20 w-16 shrink-0 overflow-hidden rounded-xl border border-amber-400/40 bg-zinc-800">
-                {/^(https?:|data:image)/.test(s.image) && <img src={s.image} alt="" className="h-full w-full object-cover" />}
-              </div>
+              <FramedImg src={s.image} frame={s.frame} className="h-20 w-16 shrink-0" fallback="🙂" />
               <div className="min-w-0">
                 <p className="flex items-center gap-2"><span className="truncate text-lg font-bold text-amber-300">{s.name || 'Sem nome'}</span>{user_id === myId && <span className="shrink-0 rounded bg-amber-400/15 px-1.5 text-xs text-amber-300">Você</span>}</p>
                 <p className="truncate text-sm text-zinc-300">{[s.level ? `Nível ${s.level}` : '', s.race, s.klass].filter(Boolean).join(' • ') || 'Ficha em branco'}</p>
                 <p className="truncate text-sm text-zinc-400">Player: {s.player || '—'}</p>
-                <p className="text-xs text-zinc-500">Atualizada em {new Date(updated_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</p>
+                {VITALS.slice(0, 2).filter(d => vitalOf(s, d.k).max > 0).map(d => <div key={d.k} className="mt-1" title={`${d.label} ${vitalOf(s, d.k).cur}/${vitalOf(s, d.k).max}`}><Bar value={vitalOf(s, d.k).cur} max={vitalOf(s, d.k).max} color={d.bar} /></div>)}
+                <p className="mt-1 text-xs text-zinc-500">Atualizada em {new Date(updated_at).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</p>
               </div>
             </button>
           ))}

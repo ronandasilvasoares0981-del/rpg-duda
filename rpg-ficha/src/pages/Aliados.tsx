@@ -21,7 +21,8 @@ export default function Aliados() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {allies.map(a => (
           <Card key={a.id} id={`item-${a.id}`} className="space-y-3">
-            <PhotoBox src={a.image} onChange={u => edit(a.id, { image: u })} className="aspect-[4/5] w-full" label="Foto do aliado" />
+            <PhotoBox src={a.image} onChange={u => edit(a.id, { image: u })} className="aspect-[4/5] w-full" label="Foto do aliado"
+              frame={a.frame} onFrame={f => edit(a.id, { frame: f })} />
             <div className="flex items-center gap-2">
               <input aria-label="Nome do aliado" className={`${inputCls} text-lg font-bold text-amber-300`} placeholder="Nome"
                 value={a.name} onChange={e => edit(a.id, { name: e.target.value })} />

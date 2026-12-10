@@ -2,6 +2,7 @@
 import { ReactNode, useId, useState } from 'react'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import { BUCKET, supabase } from '../lib/supabase'
+import { FRAMES } from '../types'
 
 export const inputBase = 'rounded-lg border border-purple-500/30 bg-zinc-950 px-3 py-2 text-zinc-100 outline-none transition focus:border-amber-400'
 export const inputCls = `w-full ${inputBase}`
@@ -64,9 +65,37 @@ export async function uploadImage(file: File): Promise<string> {
   return uploadBlob(await shrink(file))
 }
 
-// Espaço de foto com envio, troca e remoção (personagem e aliados)
-export function PhotoBox({ src, onChange, className = '', label = 'Adicionar foto' }:
-  { src: string; onChange: (url: string) => void; className?: string; label?: string }) {
+// Moldura de foto: envolve qualquer conteúdo (foto, espaço vazio...). O tamanho vem do className.
+export const Framed = ({ frame = '', className = '', children }: { frame?: string; className?: string; children: ReactNode }) => (
+  <div className={`frame frame-${frame || 'padrao'} ${className}`}><div className="frame-in">{children}</div></div>
+)
+
+// Foto em moldura, somente leitura (listas, cartões)
+export const FramedImg = ({ src, frame, className = '', fallback = '🎭' }: { src?: string; frame?: string; className?: string; fallback?: ReactNode }) => (
+  <Framed frame={frame} className={className}>
+    {/^(https?:|data:image)/.test(src ?? '')
+      ? <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+      : <div className="grid h-full w-full place-items-center text-3xl text-zinc-600">{fallback}</div>}
+  </Framed>
+)
+
+// Seletor de moldura (bolinhas coloridas)
+export function FramePicker({ value, onChange }: { value: string; onChange: (f: string) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Moldura da foto">
+      <span className="mr-1 text-xs text-zinc-500">Moldura</span>
+      {FRAMES.map(f => (
+        <button key={f.id || 'padrao'} type="button" role="radio" aria-checked={(value || '') === f.id} title={f.label} aria-label={f.label}
+          onClick={() => onChange(f.id)} style={{ background: f.swatch }}
+          className={`h-6 w-6 rounded-full border-2 transition ${(value || '') === f.id ? 'scale-110 border-white' : 'border-transparent opacity-70 hover:opacity-100'}`} />
+      ))}
+    </div>
+  )
+}
+
+// Espaço de foto com envio, troca, remoção e (opcional) escolha de moldura
+export function PhotoBox({ src, onChange, className = '', label = 'Adicionar foto', frame = '', onFrame }:
+  { src: string; onChange: (url: string) => void; className?: string; label?: string; frame?: string; onFrame?: (f: string) => void }) {
   const id = useId()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -79,18 +108,19 @@ export function PhotoBox({ src, onChange, className = '', label = 'Adicionar fot
   }
   return (
     <div className="space-y-2">
-      <div className={`relative overflow-hidden rounded-2xl border border-amber-400/50 bg-zinc-800 ${className}`}>
+      <Framed frame={src ? frame : ''} className={className}>
         {src
           ? <img src={src} alt="" className="h-full w-full object-cover" />
           : <label htmlFor={id} className="grid h-full w-full cursor-pointer place-items-center p-3 text-center text-zinc-500 transition hover:text-amber-400">
               <span className="flex flex-col items-center gap-2"><ImagePlus size={36} />{label}</span>
             </label>}
-        {busy && <div className="absolute inset-0 grid place-items-center bg-black/70 text-amber-300">Enviando…</div>}
-      </div>
+        {busy && <div className="absolute inset-0 z-10 grid place-items-center bg-black/70 text-amber-300">Enviando…</div>}
+      </Framed>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-zinc-400">
         {src && <label htmlFor={id} className="cursor-pointer hover:text-amber-400">Trocar foto</label>}
         {src && <button className="hover:text-red-400" onClick={() => onChange('')}>Remover foto</button>}
       </div>
+      {src && onFrame && <FramePicker value={frame} onChange={onFrame} />}
       {err && <p className="text-sm text-red-400">{err}</p>}
       <input id={id} type="file" accept="image/*" className="sr-only" onChange={e => { pick(e.target.files?.[0]); e.target.value = '' }} />
     </div>

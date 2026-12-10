@@ -2,7 +2,7 @@
 
 Site de ficha de RPG em React + Vite + Tailwind, com Supabase (login, banco e fotos) e pronto para a Vercel.
 
-Abas: **Ficha** (foto, informações, atributos, status e **exportar/importar**), **Equipamentos** (com imagem), **Magias**, **Passivas**, **Aliados** (fotos e anotações) e **Lore** (história e registros).
+Abas: **Ficha** (foto, informações, atributos, status, **cartão em PNG** e **exportar/importar**), **Equipamentos** (com imagem), **Magias**, **Passivas**, **Aliados** (fotos e anotações), **Lore** (história e registros) e **Dados** (rolador com histórico). Players também ganham **NPCs da mesa** quando o mestre compartilha algum.
 
 **Pesquisa:** a barra no topo procura em toda a ficha (informações, elementos, atributos, equipamentos, magias, passivas, aliados e lore), ignorando acentos. Clicar num resultado abre a aba e rola até o item.
 
@@ -10,9 +10,27 @@ Abas: **Ficha** (foto, informações, atributos, status e **exportar/importar**)
 
 **Nome do player:** no primeiro acesso o site pergunta o nome de quem joga (separado do nome do personagem), antes de mostrar a ficha. Depois de preenchido a pergunta não volta; dá para mudar na aba Ficha > Informações.
 
+## Novidades (mestre, NPCs, molduras e dados)
+
+**Molduras de foto.** Em qualquer foto (personagem, equipamento, aliado, NPC) aparecem bolinhas de moldura: Padrão, Ouro, Gótica, Sangue, Arcano, Pergaminho e Prata. A moldura vai junto no exportar/importar e no cartão em PNG. Para criar outra: estilo `.frame-nome` em `src/index.css` + uma linha em `FRAMES` (`src/types.ts`).
+
+**Cartão do personagem.** Na aba Ficha, **Baixar cartão (PNG)** gera um cartão com foto emoldurada, nome, classe, player e barras de status.
+
+**NPCs e Bosses (só o mestre).** No painel: **NPCs e Bosses**.
+- **Criar NPCs** em lote: nome, tipo (NPC, Boss, Inimigo, Aliado), quantidade de 1 a 30 (sai “Goblin 1, Goblin 2…”), vida máxima e, se quiser, a partir de uma cópia de outro NPC.
+- Cada NPC é uma **ficha completa e independente** (mesmas abas da ficha dos players), com a aba extra **🗝️ Notas do mestre**, que fica em tabela separada e nunca chega aos players.
+- No cartão da lista: **vida rápida** (−5, −1, +1, +5), duplicar (com quantidade de cópias), compartilhar e excluir. Seleção múltipla para compartilhar ou excluir vários de uma vez; filtros por tipo e busca.
+- **Compartilhar**: escolha quais players veem o NPC. Eles o enxergam na aba **🎭 NPCs da mesa**, em somente leitura. Só o mestre edita.
+
+**Dados.** A aba **🎲 Dados** rola d4 a d100 ou expressões como `2d6+3`, com quantidade, modificador, motivo e vantagem/desvantagem no d20. Cada player vê o próprio histórico; o mestre vê o da mesa toda. Dentro da ficha de um NPC, a rolagem sai com o nome do NPC.
+
+**Mesa ao vivo (mestre).** Mostra a vida/mana/estamina de cada player em tempo real, o histórico de dados da mesa e um rolador do mestre.
+
+> Depois de atualizar o código, rode o `supabase.sql` de novo (é seguro repetir): o bloco final **NPCs, DADOS E MESA AO VIVO** cria as tabelas novas e liga o tempo real.
+
 ## Modo mestre
 
-Rode o bloco **MODO MESTRE** do `supabase.sql` (já deixa `ronandasilva0983@gmail.com` e `duda2007udi@gmail.com` como mestres; a conta precisa existir antes, então crie-a no site e rode o bloco depois, ou rode só o último `insert`). Quem é mestre vê, ao entrar, o **Painel do Mestre**:
+Rode o bloco **MODO MESTRE** do `supabase.sql` (já deixa `ronandasilva0983@gmail.com` e `duda2007udi@gmail.com` como mestres; a conta precisa existir antes, então crie-a no site e rode o bloco depois, ou rode só o último `insert`). Quem é mestre vê, ao entrar, o **Painel do Mestre** (Mesa ao vivo, Fichas dos players, NPCs e Bosses, Minha ficha):
 
 - **Minha ficha**: abre a ficha do mestre; o botão **Voltar** retorna ao painel.
 - **Fichas dos players**: lista todas as fichas (com pesquisa por player, personagem, raça ou classe; e-mails não aparecem). Abrir uma permite **ver e editar**; **Voltar** leva à lista.
@@ -65,5 +83,6 @@ desligue **Allow new users to sign up** em **Authentication > Sign In / Provider
 - Atributos e barras de status: lista `ATTRS` e `VITALS` em `src/types.ts`.
 - Imagem nos itens de uma lista: passe `withImage` ao `EntryPage` em `src/App.tsx` (hoje só Equipamentos usa).
 - Formato do arquivo exportado e validação da importação: `src/lib/backup.ts`.
-- Nova aba: crie a página em `src/pages` e adicione uma linha em `TABS` no `src/App.tsx`.
+- Nova aba: crie a página em `src/pages` e adicione uma linha em `TABS` no `src/App.tsx` (o campo `show` controla para quem ela aparece).
+- Dados: `src/lib/dice.ts` (lógica), `src/components/Roller.tsx` e `RollFeed.tsx` (telas). Cartão PNG: `src/lib/card.ts`.
 - Visual dos cards e botões: `src/components/ui.tsx`.

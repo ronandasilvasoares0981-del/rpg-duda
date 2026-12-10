@@ -2,7 +2,7 @@
 // As fotos vão DENTRO do arquivo (data URL), então a ficha pode ir para outra conta sem perder as imagens.
 // Ao importar, as fotos embutidas são reenviadas para o Storage da conta atual.
 import { uploadBlob } from '../components/ui'
-import { Entry, Sheet, newId } from '../types'
+import { Entry, FRAMES, Sheet, newId } from '../types'
 
 const APP = 'grimorio-rpg'
 const VERSION = 1
@@ -14,15 +14,17 @@ const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(x => x && typeo
 const str = (v: unknown) => (typeof v === 'string' ? v : '')
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 // Só aceita imagem embutida ou link http(s); qualquer outra coisa vira "sem foto"
+// Só aceita moldura que existe em FRAMES
+const frame = (v: unknown) => { const s = str(v); return FRAMES.some(f => f.id === s) ? s : '' }
 const img = (v: unknown) => { const s = str(v).trim(); return /^(data:image\/|https?:\/\/)/i.test(s) ? s : '' }
 
 const entries = (v: unknown): Entry[] =>
-  list(v).map(e => ({ id: newId(), name: str(e.name), tag: str(e.tag), description: str(e.description), image: img(e.image) }))
+  list(v).map(e => ({ id: newId(), name: str(e.name), tag: str(e.tag), description: str(e.description), image: img(e.image), frame: frame(e.frame) }))
 
 export function normalizeSheet(raw: unknown): Sheet {
   const r = rec(raw)
   return {
-    image: img(r.image),
+    image: img(r.image), frame: frame(r.frame), npcKind: str(r.npcKind),
     player: str(r.player), name: str(r.name), race: str(r.race), klass: str(r.klass), level: num(r.level),
     attrs: Object.fromEntries(Object.entries(rec(r.attrs)).map(([k, v]) => [k, num(v)])),
     vitals: Object.fromEntries(Object.entries(rec(r.vitals)).map(([k, v]) => [k, { cur: num(rec(v).cur), max: num(rec(v).max) }])),
@@ -30,7 +32,7 @@ export function normalizeSheet(raw: unknown): Sheet {
     elements: list(r.elements).map(e => ({ id: newId(), name: str(e.name) })),
     customAttrs: list(r.customAttrs).map(a => ({ id: newId(), label: str(a.label), value: num(a.value) })),
     equipment: entries(r.equipment), spells: entries(r.spells), passives: entries(r.passives),
-    allies: list(r.allies).map(a => ({ id: newId(), name: str(a.name), relation: str(a.relation), notes: str(a.notes), image: img(a.image) })),
+    allies: list(r.allies).map(a => ({ id: newId(), name: str(a.name), relation: str(a.relation), notes: str(a.notes), image: img(a.image), frame: frame(a.frame) })),
     lore: str(r.lore),
     chapters: list(r.chapters).map(c => ({ id: newId(), title: str(c.title), text: str(c.text) })),
   }

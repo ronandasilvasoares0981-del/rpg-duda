@@ -11,3 +11,30 @@ body { @apply bg-bg text-zinc-100 antialiased; font-family: Georgia, 'Times New 
 [id^='item-'] { scroll-margin-top: 5rem; }
 .found { animation: found 1.6s ease; }
 @keyframes found { 0%, 60% { box-shadow: 0 0 0 2px #fbbf24; } 100% { box-shadow: 0 0 0 2px transparent; } }
+
+/* ---------- Molduras de foto ----------
+   Estrutura: <div class="frame frame-X"><div class="frame-in">…foto…</div></div>
+   Para criar uma moldura nova: acrescente o estilo aqui e uma linha em FRAMES (src/types.ts). */
+.frame { position: relative; border-radius: 1rem; padding: 6px; }
+.frame-in { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: .7rem; background: #27272a; }
+.frame-padrao { padding: 0; border: 1px solid rgba(251, 191, 36, .5); }
+.frame-padrao .frame-in { border-radius: calc(1rem - 1px); }
+.frame-ouro { background: linear-gradient(135deg, #fde68a, #b45309 35%, #fde68a 55%, #78350f); box-shadow: 0 0 18px rgba(251, 191, 36, .35); }
+.frame-gotica { padding: 8px; background: linear-gradient(160deg, #a855f7, #3b0764 50%, #a855f7); box-shadow: 0 0 22px rgba(168, 85, 247, .5); }
+.frame-gotica::before, .frame-gotica::after { content: '✦'; position: absolute; z-index: 2; color: #fbbf24; font-size: 1.05rem; line-height: 1; text-shadow: 0 0 6px #000; }
+.frame-gotica::before { top: -2px; left: 1px; }
+.frame-gotica::after { bottom: -2px; right: 1px; }
+.frame-sangue { padding: 7px; background: linear-gradient(180deg, #ef4444, #7f1d1d); box-shadow: 0 0 20px rgba(220, 38, 38, .5); }
+.frame-sangue .frame-in::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 26px rgba(127, 29, 29, .95); }
+.frame-arcano { background: linear-gradient(135deg, #22d3ee, #a855f7, #22d3ee, #a855f7); background-size: 300% 300%; animation: arcano 5s linear infinite; box-shadow: 0 0 22px rgba(34, 211, 238, .45); }
+@keyframes arcano { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+.frame-pergaminho { padding: 9px; border-radius: .5rem; background: #d9bf90; box-shadow: 0 0 0 2px #8b6b3d, inset 0 0 0 2px #8b6b3d, 0 4px 14px rgba(0, 0, 0, .5); }
+.frame-pergaminho .frame-in { border-radius: .25rem; }
+.frame-pergaminho img { filter: sepia(.3); }
+.frame-prata { background: linear-gradient(135deg, #f4f4f5, #71717a 45%, #e4e4e7 60%, #52525b); box-shadow: 0 0 14px rgba(228, 228, 231, .25); }
+@media (prefers-reduced-motion: reduce) { .frame-arcano { animation: none; } }
+
+/* Resultado de dado: aparece com um "pulinho" */
+.pop { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes pop { from { opacity: 0; transform: scale(.6) rotate(-6deg); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } }

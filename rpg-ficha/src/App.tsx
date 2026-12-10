@@ -6,11 +6,18 @@ import Ficha from './pages/Ficha'
 import EntryPage from './pages/EntryPage'
 import Aliados from './pages/Aliados'
 import Lore from './pages/Lore'
+import Dados from './pages/Dados'
+import NpcNotas from './pages/NpcNotas'
+import NpcsCompartilhados from './pages/NpcsCompartilhados'
 import SearchBar, { Hit } from './components/SearchBar'
 import PlayerNameGate from './components/PlayerNameGate'
 
+interface PageProps { onOpenNpc?: (id: string) => void }
+interface ShowCtx { kind: 'ficha' | 'npc'; readOnly: boolean; canOpenNpc: boolean }
+
 // Para criar uma nova aba: crie a página em src/pages e adicione uma linha aqui
-const TABS = [
+// (show, opcional, decide em que situação a aba aparece)
+const TABS: { id: string; label: string; Page: (p: PageProps) => JSX.Element; show?: (c: ShowCtx) => boolean }[] = [
   { id: 'ficha', label: '📖 Ficha', Page: Ficha },
   { id: 'equip', label: '🛡️ Equipamentos', Page: () => (
     <EntryPage field="equipment" title="Equipamentos" icon="🛡️" tagLabel="Slot" tagHint="Ex.: mão direita, corpo"
@@ -23,18 +30,27 @@ const TABS = [
       newLabel="Nova passiva" empty="Nenhuma passiva registrada ainda." /> ) },
   { id: 'aliados', label: '🤝 Aliados', Page: Aliados },
   { id: 'lore', label: '📜 Lore', Page: Lore },
+  { id: 'dados', label: '🎲 Dados', Page: Dados, show: c => !c.readOnly },
+  { id: 'npcs', label: '🎭 NPCs da mesa', Page: p => <NpcsCompartilhados onOpenNpc={p.onOpenNpc} />, show: c => c.kind === 'ficha' && c.canOpenNpc },
+  { id: 'notas', label: '🗝️ Notas do mestre', Page: NpcNotas, show: c => c.kind === 'npc' && !c.readOnly },
 ]
 
 const STATUS_TEXT: Record<Status, string> = {
   loading: 'Carregando…', saved: 'Salvo na nuvem', dirty: 'Alterações pendentes…', saving: 'Salvando…', error: 'Erro ao salvar',
 }
 
-// onBack (só no modo mestre) mostra o botão de voltar ao painel; doPlayer = o mestre está na ficha de outra pessoa
-export default function App({ onBack, doPlayer }: { onBack?: () => void; doPlayer?: boolean }) {
-  const [tab, setTab] = useState('ficha')
+// onBack mostra o botão de voltar (mestre → painel/listas; player → volta da ficha de um NPC)
+// doPlayer = o mestre está na ficha de outra pessoa; onOpenNpc (só player) liga a aba de NPCs compartilhados
+// initialTab/onTab deixam o Root lembrar a aba ao sair e voltar
+export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha', onTab }:
+  { onBack?: () => void; doPlayer?: boolean; onOpenNpc?: (id: string) => void; initialTab?: string; onTab?: (t: string) => void }) {
+  const [tab, setTabState] = useState(initialTab)
+  const setTab = (t: string) => { setTabState(t); onTab?.(t) }
   const [target, setTarget] = useState<string | undefined>() // item achado na busca, para rolar até ele
-  const { sheet, status, error, loaded } = useSheet()
-  const { Page } = TABS.find(t => t.id === tab)!
+  const { sheet, status, error, loaded, kind, readOnly } = useSheet()
+  const tabs = TABS.filter(t => !t.show || t.show({ kind, readOnly, canOpenNpc: !!onOpenNpc }))
+  const { Page } = tabs.find(t => t.id === tab) ?? tabs[0]
+  const isNpc = kind === 'npc'
 
   // Depois de trocar de aba pela busca, rola até o item e o destaca
   useEffect(() => {
@@ -60,14 +76,14 @@ export default function App({ onBack, doPlayer }: { onBack?: () => void; doPlaye
   )
 
   // Primeiro acesso: pede o nome do player antes de mostrar a ficha
-  if (!doPlayer && !sheet.player.trim()) return <PlayerNameGate />
+  if (kind === 'ficha' && !doPlayer && !readOnly && !sheet.player.trim()) return <PlayerNameGate />
 
   return (
     <div className="flex min-h-screen flex-col">
       {/* Topo: nome do site e barra de pesquisa */}
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-purple-500/30 bg-zinc-950/95 px-3 backdrop-blur sm:gap-4 sm:px-4">
         {onBack && (
-          <button onClick={onBack} aria-label="Voltar ao painel do mestre"
+          <button onClick={onBack} aria-label="Voltar"
             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-purple-500/40 px-3 py-2 text-sm text-zinc-200 transition hover:bg-zinc-900">
             <ArrowLeft size={16} /><span className="hidden sm:inline">Voltar</span>
           </button>
@@ -80,22 +96,35 @@ export default function App({ onBack, doPlayer }: { onBack?: () => void; doPlaye
           👑 Modo mestre: você está na ficha de <b>{sheet.name || 'player sem nome'}</b>. As alterações são salvas na ficha dele.
         </p>
       )}
+      {isNpc && !readOnly && (
+        <p className="border-b border-amber-400/40 bg-amber-400/10 px-4 py-2 text-center text-sm text-amber-300" role="status">
+          🎭 Editando o NPC <b>{sheet.name || 'sem nome'}</b>. Só você edita; use a lista de NPCs para compartilhar com os players.
+        </p>
+      )}
+      {readOnly && (
+        <p className="border-b border-purple-400/40 bg-purple-400/10 px-4 py-2 text-center text-sm text-purple-200" role="status">
+          👁 Somente leitura — <b>{sheet.name || 'NPC'}</b> foi compartilhado pelo mestre.
+        </p>
+      )}
       <div className="flex flex-1 flex-col md:flex-row">
       {/* Menu lateral (vira barra horizontal no celular) */}
       <nav className="flex shrink-0 items-center gap-1 overflow-x-auto overscroll-x-contain border-b border-purple-500/30 bg-zinc-950 p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:sticky md:top-16 md:h-[calc(100vh-4rem)] md:w-56 md:flex-col md:items-stretch md:overflow-y-auto md:border-b-0 md:border-r md:p-4 lg:w-64">
-        {TABS.map(t => (
+        {tabs.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-left transition ${tab === t.id ? 'bg-purple-700 text-amber-300' : 'text-zinc-400 hover:bg-zinc-900'}`}>
             {t.label}
           </button>
         ))}
         <div className="ml-auto flex items-center gap-3 whitespace-nowrap pl-3 text-xs md:ml-0 md:mt-auto md:flex-col md:items-start md:gap-1 md:pl-0 md:pt-4" role="status">
-          <span className={status === 'error' ? 'text-red-400' : 'text-zinc-500'}>{STATUS_TEXT[status]}</span>
+          <span className={status === 'error' ? 'text-red-400' : 'text-zinc-500'}>{readOnly ? 'Somente leitura' : STATUS_TEXT[status]}</span>
           {status === 'error' && <span className="hidden text-red-300 md:block">{error}</span>}
           <button className="text-zinc-400 hover:text-amber-400" onClick={() => supabase.auth.signOut()}>Sair</button>
         </div>
       </nav>
-      <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 p-3 sm:p-4 md:p-8 xl:max-w-5xl"><Page /></main>
+      <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 p-3 sm:p-4 md:p-8 xl:max-w-5xl">
+        {/* Somente leitura: o fieldset desliga todos os campos e botões da página de uma vez */}
+        <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0"><Page onOpenNpc={onOpenNpc} /></fieldset>
+      </main>
       </div>
     </div>
   )

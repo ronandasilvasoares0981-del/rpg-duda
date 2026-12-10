@@ -29,7 +29,8 @@ export default function EntryPage({ field, title, icon, tagLabel, tagHint, newLa
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
             {withImage && (
               <div className="w-36 shrink-0">
-                <PhotoBox src={it.image ?? ''} onChange={u => edit(it.id, { image: u })} className="h-36 w-36" label={imageLabel} />
+                <PhotoBox src={it.image ?? ''} onChange={u => edit(it.id, { image: u })} className="h-36 w-36" label={imageLabel}
+                  frame={it.frame} onFrame={f => edit(it.id, { frame: f })} />
               </div>
             )}
             <div className="w-full min-w-0 flex-1 space-y-3">

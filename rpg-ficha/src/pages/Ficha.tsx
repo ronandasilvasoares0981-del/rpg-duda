@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Minus, Plus, X } from 'lucide-react'
+import { Download, Minus, Plus, X } from 'lucide-react'
 import { useSheet } from '../store'
-import { ATTRS, CustomAttr, Sheet, VITALS, Vital, newId, vitalOf } from '../types'
+import { ATTRS, CustomAttr, NPC_KINDS, Sheet, VITALS, Vital, newId, vitalOf } from '../types'
+import { drawCard } from '../lib/card'
 import BackupCard from '../components/BackupCard'
 import { Bar, Card, DeleteBtn, Field, Num, PhotoBox, Txt, btnCls, btnSm, inputBase, inputCls } from '../components/ui'
 
@@ -23,7 +24,22 @@ function VitalEditor({ def, v, onChange }: { def: (typeof VITALS)[number]; v: Vi
 }
 
 export default function Ficha() {
-  const { sheet: s, update } = useSheet()
+  const { sheet: s, update, kind } = useSheet()
+  const isNpc = kind === 'npc'
+  const [cardBusy, setCardBusy] = useState(false)
+  const [cardErr, setCardErr] = useState('')
+  // Gera o cartão em PNG e baixa
+  const baixarCartao = async () => {
+    setCardBusy(true); setCardErr('')
+    try {
+      const url = URL.createObjectURL(await drawCard(s))
+      const a = document.createElement('a')
+      a.href = url; a.download = `cartao-${(s.name || 'personagem').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'personagem'}.png`
+      document.body.appendChild(a); a.click(); a.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    } catch (e) { setCardErr((e as Error).message || 'Não foi possível gerar o cartão.') }
+    finally { setCardBusy(false) }
+  }
   const set = <K extends keyof Sheet>(k: K, v: Sheet[K]) => update(p => ({ ...p, [k]: v }) as Sheet)
   const setAttr = (k: string, n: number) => update(p => ({ ...p, attrs: { ...p.attrs, [k]: n } }))
   const setVital = (k: string, patch: Partial<Vital>) =>
@@ -43,9 +59,10 @@ export default function Ficha() {
     <div className="space-y-4">
       {/* Cabeçalho: foto, nome, nível/raça/classe e barras */}
       <Card className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-        <PhotoBox src={s.image} onChange={u => set('image', u)} className="h-64 w-48 max-w-full" label="Foto do personagem" />
+        <PhotoBox src={s.image} onChange={u => set('image', u)} className="h-64 w-48 max-w-full" label="Foto do personagem"
+          frame={s.frame} onFrame={f => set('frame', f)} />
         <div className="w-full min-w-0 flex-1 space-y-2">
-          <p className="text-sm text-zinc-400">📖 Ficha de Personagem{s.player && <> • Player: <span className="text-zinc-200">{s.player}</span></>}</p>
+          <p className="text-sm text-zinc-400">{isNpc ? `${NPC_KINDS.find(k => k.id === s.npcKind)?.icon ?? '🧑'} Ficha de ${NPC_KINDS.find(k => k.id === s.npcKind)?.label ?? 'NPC'}` : '📖 Ficha de Personagem'}{!isNpc && s.player && <> • Player: <span className="text-zinc-200">{s.player}</span></>}</p>
           <h1 className="break-words text-3xl font-bold sm:text-4xl text-amber-400">{s.name || 'Sem nome'}</h1>
           <p className="text-zinc-300">{[s.level ? `Nível ${s.level}` : '', s.race, s.klass].filter(Boolean).join(' • ') || 'Preencha as informações abaixo'}</p>
           {VITALS.map(d => {
@@ -57,13 +74,25 @@ export default function Ficha() {
               </div>
             )
           })}
+          <div className="pt-1">
+            <button className="inline-flex items-center gap-2 rounded-lg border border-purple-500/40 px-3 py-1.5 text-sm transition hover:bg-zinc-800 disabled:opacity-50" disabled={cardBusy} onClick={baixarCartao}>
+              <Download size={16} />{cardBusy ? 'Gerando…' : 'Baixar cartão (PNG)'}
+            </button>
+            {cardErr && <p className="mt-1 text-sm text-red-400">{cardErr}</p>}
+          </div>
         </div>
       </Card>
 
       <Card className="space-y-3">
         <h2 className="text-2xl font-bold text-amber-400">📋 Informações</h2>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Txt label="Nome do player (quem joga)" value={s.player} onChange={v => set('player', v)} />
+          {isNpc
+            ? <Field label="Tipo">
+                <select className={inputCls} value={s.npcKind || 'npc'} onChange={e => set('npcKind', e.target.value)}>
+                  {NPC_KINDS.map(k => <option key={k.id} value={k.id}>{k.icon} {k.label}</option>)}
+                </select>
+              </Field>
+            : <Txt label="Nome do player (quem joga)" value={s.player} onChange={v => set('player', v)} />}
           <Txt label="Nome do personagem" value={s.name} onChange={v => set('name', v)} />
           <Txt label="Raça" value={s.race} onChange={v => set('race', v)} />
           <Txt label="Classe" value={s.klass} onChange={v => set('klass', v)} />
