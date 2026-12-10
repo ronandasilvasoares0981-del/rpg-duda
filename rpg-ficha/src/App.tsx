@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Menu } from 'lucide-react'
 import { supabase } from './lib/supabase'
 import { Status, useSheet } from './store'
 import Ficha from './pages/Ficha'
@@ -48,6 +48,16 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
   const [tab, setTabState] = useState(initialTab)
   const setTab = (t: string) => { setTabState(t); onTab?.(t) }
   const [target, setTarget] = useState<string | undefined>() // item achado na busca, para rolar até ele
+  // Menu lateral que abre e fecha (botão de 3 barras). No computador lembra a última escolha; no celular começa fechado.
+  const [menu, setMenu] = useState(() => {
+    if (!window.matchMedia('(min-width: 768px)').matches) return false
+    try { return localStorage.getItem('rpg-duda-menu') !== '0' } catch { return true }
+  })
+  const toggleMenu = () => setMenu(v => {
+    if (window.matchMedia('(min-width: 768px)').matches) { try { localStorage.setItem('rpg-duda-menu', v ? '0' : '1') } catch { /* ignora */ } }
+    return !v
+  })
+  const pickTab = (id: string) => { setTab(id); if (!window.matchMedia('(min-width: 768px)').matches) setMenu(false) }
   const { sheet, status, error, loaded, kind, readOnly } = useSheet()
   const tabs = TABS.filter(t => !t.show || t.show({ kind, readOnly, canOpenNpc: !!onOpenNpc }))
   const { Page } = tabs.find(t => t.id === tab) ?? tabs[0]
@@ -83,6 +93,10 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
     <div className="flex min-h-screen flex-col">
       {/* Topo: nome do site e barra de pesquisa */}
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-purple-500/30 bg-zinc-950/95 px-3 backdrop-blur sm:gap-4 sm:px-4">
+        <button onClick={toggleMenu} aria-label={menu ? 'Fechar menu' : 'Abrir menu'} aria-expanded={menu} aria-controls="menu-lateral"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-purple-500/40 text-zinc-200 transition hover:bg-zinc-900 hover:text-amber-400">
+          <Menu size={20} />
+        </button>
         {onBack && (
           <button onClick={onBack} aria-label="Voltar"
             className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-purple-500/40 px-3 py-2 text-sm text-zinc-200 transition hover:bg-zinc-900">
@@ -107,18 +121,23 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
           👁 Somente leitura — <b>{sheet.name || 'NPC'}</b> foi compartilhado pelo mestre.
         </p>
       )}
-      <div className="flex flex-1 flex-col md:flex-row">
+      <div className="flex flex-1 flex-col overflow-x-clip md:flex-row">
       {/* Menu lateral (vira barra horizontal no celular) */}
-      <nav className="flex shrink-0 items-center gap-1 overflow-x-auto overscroll-x-contain border-b border-purple-500/30 bg-zinc-950 p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:sticky md:top-16 md:h-[calc(100vh-4rem)] md:w-56 md:flex-col md:items-stretch md:overflow-y-auto md:border-b-0 md:border-r md:p-4 lg:w-64">
+      {/* Fundo escuro atrás da barra no celular: toque para fechar */}
+      <div onClick={() => setMenu(false)} aria-hidden="true"
+        className={`fixed inset-x-0 bottom-0 top-16 z-10 bg-black/60 transition-opacity duration-300 md:hidden ${menu ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
+      {/* Barra lateral: desliza para dentro/fora. No celular fica por cima do conteúdo; no computador empurra o conteúdo. */}
+      <nav id="menu-lateral" aria-label="Seções da ficha" {...({ inert: menu ? undefined : '' } as object)}
+        className={`fixed bottom-0 left-0 top-16 z-30 flex w-64 flex-col gap-1 overflow-y-auto border-r border-purple-500/30 bg-zinc-950 p-4 transition-all duration-300 ease-out md:sticky md:z-auto md:h-[calc(100vh-4rem)] md:w-56 md:shrink-0 lg:w-64 ${menu ? 'translate-x-0 md:ml-0' : '-translate-x-full shadow-none md:translate-x-0 md:-ml-56 lg:-ml-64'}`}>
         {tabs.map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
+          <button key={t.id} onClick={() => pickTab(t.id)}
             className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-left transition ${tab === t.id ? 'bg-purple-700 text-amber-300' : 'text-zinc-400 hover:bg-zinc-900'}`}>
             {t.label}
           </button>
         ))}
-        <div className="ml-auto flex items-center gap-3 whitespace-nowrap pl-3 text-xs md:ml-0 md:mt-auto md:flex-col md:items-start md:gap-1 md:pl-0 md:pt-4" role="status">
+        <div className="mt-auto flex flex-col items-start gap-1 pt-4 text-xs" role="status">
           <span className={status === 'error' ? 'text-red-400' : 'text-zinc-500'}>{readOnly ? 'Somente leitura' : STATUS_TEXT[status]}</span>
-          {status === 'error' && <span className="hidden text-red-300 md:block">{error}</span>}
+          {status === 'error' && <span className="text-red-300">{error}</span>}
           <button className="text-zinc-400 hover:text-amber-400" onClick={() => supabase.auth.signOut()}>Sair</button>
         </div>
       </nav>
