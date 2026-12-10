@@ -11,6 +11,7 @@ import NpcNotas from './pages/NpcNotas'
 import NpcsCompartilhados from './pages/NpcsCompartilhados'
 import SearchBar, { Hit } from './components/SearchBar'
 import PlayerNameGate from './components/PlayerNameGate'
+import Banner from './components/Banner'
 
 interface PageProps { onOpenNpc?: (id: string) => void }
 interface ShowCtx { kind: 'ficha' | 'npc'; readOnly: boolean; canOpenNpc: boolean }
@@ -80,6 +81,7 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
 
   return (
     <div className="flex min-h-screen flex-col">
+      <Banner />
       {/* Topo: nome do site e barra de pesquisa */}
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-purple-500/30 bg-zinc-950/95 px-3 backdrop-blur sm:gap-4 sm:px-4">
         {onBack && (

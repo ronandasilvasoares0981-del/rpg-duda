@@ -2,6 +2,7 @@ import { FormEvent, ReactNode, useEffect, useState } from 'react'
 import { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { btnCls, Card, inputCls } from './ui'
+import Banner from './Banner'
 
 // Só mostra o site para quem estiver logado; cada pessoa vê apenas a própria ficha
 export default function AuthGate({ children }: { children: ReactNode }) {
@@ -27,10 +28,12 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   }
   const submit = (e: FormEvent) => { e.preventDefault(); entrar(false) }
   return (
-    <div className="grid min-h-screen place-items-center p-4">
+    <div className="flex min-h-screen flex-col">
+      <Banner />
+      <div className="grid flex-1 place-items-center p-4">
       <Card className="w-full max-w-sm">
         <form className="space-y-3" onSubmit={submit}>
-          <h1 className="text-3xl font-bold text-amber-400">📖 RPG DUDA</h1>
+          <h1 className="text-3xl font-bold text-amber-400">Entrar</h1>
           <input className={inputCls} type="email" autoComplete="username" aria-label="E-mail" placeholder="E-mail" value={email} onChange={e => setEmail(e.target.value)} />
           <input className={inputCls} type="password" autoComplete="current-password" aria-label="Senha" placeholder="Senha (mínimo 6 caracteres)" value={pass} onChange={e => setPass(e.target.value)} />
           {msg && <p className="text-sm text-amber-300">{msg}</p>}
@@ -40,6 +43,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
           </div>
         </form>
       </Card>
+      </div>
     </div>
   )
 }

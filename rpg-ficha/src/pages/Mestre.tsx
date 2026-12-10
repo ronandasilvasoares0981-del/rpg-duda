@@ -5,6 +5,7 @@ import { supabase } from '../lib/supabase'
 import { Sheet, VITALS, mergeSheet, vitalOf } from '../types'
 import { Bar, Card, FramedImg } from '../components/ui'
 import Topo from '../components/Topo'
+import Banner from '../components/Banner'
 
 // Painel inicial: atalhos para tudo o que o mestre usa
 export function Painel({ onOwn, onPlayers, onNpcs, onMesa }: { onOwn: () => void; onPlayers: () => void; onNpcs: () => void; onMesa: () => void }) {
@@ -23,6 +24,7 @@ export function Painel({ onOwn, onPlayers, onNpcs, onMesa }: { onOwn: () => void
   return (
     <div className="flex min-h-screen flex-col">
       <Topo sair />
+      <Banner />
       <main className="mx-auto grid w-full max-w-3xl flex-1 content-center gap-6 p-4 sm:p-8">
         <div className="text-center">
           <h1 className="text-3xl font-bold text-amber-400">Painel do Mestre</h1>
