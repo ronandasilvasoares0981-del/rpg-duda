@@ -28,10 +28,10 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   }
   const submit = (e: FormEvent) => { e.preventDefault(); entrar(false) }
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="grid min-h-screen place-items-center p-4">
+      <div className="w-full space-y-6">
       <Banner />
-      <div className="grid flex-1 place-items-center p-4">
-      <Card className="w-full max-w-sm">
+      <Card className="mx-auto w-full max-w-sm">
         <form className="space-y-3" onSubmit={submit}>
           <h1 className="text-3xl font-bold text-amber-400">Entrar</h1>
           <input className={inputCls} type="email" autoComplete="username" aria-label="E-mail" placeholder="E-mail" value={email} onChange={e => setEmail(e.target.value)} />

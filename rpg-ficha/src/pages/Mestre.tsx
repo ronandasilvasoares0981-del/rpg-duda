@@ -24,8 +24,8 @@ export function Painel({ onOwn, onPlayers, onNpcs, onMesa }: { onOwn: () => void
   return (
     <div className="flex min-h-screen flex-col">
       <Topo sair />
-      <Banner />
       <main className="mx-auto grid w-full max-w-3xl flex-1 content-center gap-6 p-4 sm:p-8">
+        <Banner />
         <div className="text-center">
           <h1 className="text-3xl font-bold text-amber-400">Painel do Mestre</h1>
           <p className="mt-1 text-zinc-400">O que você quer acessar?</p>

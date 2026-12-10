@@ -13,10 +13,10 @@ export default function PlayerNameGate() {
     if (name.trim()) update(s => ({ ...s, player: name.trim() }))
   }
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="grid min-h-screen place-items-center p-4">
+      <div className="w-full space-y-6">
       <Banner />
-      <div className="grid flex-1 place-items-center p-4">
-      <Card className="w-full max-w-sm">
+      <Card className="mx-auto w-full max-w-sm">
         <form className="space-y-3" onSubmit={submit}>
           <h1 className="text-3xl font-bold text-amber-400">Bem-vindo(a)!</h1>
           <p className="text-zinc-300">Antes de começar: qual é o <b>seu nome</b>?</p>

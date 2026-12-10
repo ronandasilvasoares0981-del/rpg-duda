@@ -81,7 +81,6 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Banner />
       {/* Topo: nome do site e barra de pesquisa */}
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-purple-500/30 bg-zinc-950/95 px-3 backdrop-blur sm:gap-4 sm:px-4">
         {onBack && (
@@ -125,6 +124,7 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
       </nav>
       <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 p-3 sm:p-4 md:p-8 xl:max-w-5xl">
         {/* Somente leitura: o fieldset desliga todos os campos e botões da página de uma vez */}
+        <Banner className="mb-4" />
         <fieldset disabled={readOnly} className="m-0 min-w-0 border-0 p-0"><Page onOpenNpc={onOpenNpc} /></fieldset>
       </main>
       </div>
