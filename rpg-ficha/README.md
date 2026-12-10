@@ -28,6 +28,8 @@ Abas: **Ficha** (foto, informações, atributos, status, **cartão em PNG** e **
 
 > Depois de atualizar o código, rode o `supabase.sql` de novo (é seguro repetir): o bloco final **NPCs, DADOS E MESA AO VIVO** cria as tabelas novas e liga o tempo real.
 
+**Fundo animado.** O GIF `public/fundo.gif` aparece atrás de todas as telas. O botão 🌌 no canto inferior direito liga e desliga (a escolha fica salva no navegador). Para trocar a imagem, substitua o arquivo mantendo o nome.
+
 ## Modo mestre
 
 Rode o bloco **MODO MESTRE** do `supabase.sql` (já deixa `ronandasilva0983@gmail.com` e `duda2007udi@gmail.com` como mestres; a conta precisa existir antes, então crie-a no site e rode o bloco depois, ou rode só o último `insert`). Quem é mestre vê, ao entrar, o **Painel do Mestre** (Mesa ao vivo, Fichas dos players, NPCs e Bosses, Minha ficha):
