@@ -48,13 +48,16 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
   const [tab, setTabState] = useState(initialTab)
   const setTab = (t: string) => { setTabState(t); onTab?.(t) }
   const [target, setTarget] = useState<string | undefined>() // item achado na busca, para rolar até ele
-  // Menu lateral que abre e fecha (botão de 3 barras). No computador lembra a última escolha; no celular começa fechado.
+  // Menu lateral que abre e fecha (botão de 3 barras). Começa FECHADO em qualquer tela.
+  // No computador, se a pessoa abrir, o site lembra dessa escolha nas próximas visitas (chave nova: quem usava a versão
+  // anterior, em que o menu começava aberto, volta a ver o menu fechado).
+  const MENU_KEY = 'rpg-duda-menu-v2'
   const [menu, setMenu] = useState(() => {
     if (!window.matchMedia('(min-width: 768px)').matches) return false
-    try { return localStorage.getItem('rpg-duda-menu') !== '0' } catch { return true }
+    try { return localStorage.getItem(MENU_KEY) === '1' } catch { return false }
   })
   const toggleMenu = () => setMenu(v => {
-    if (window.matchMedia('(min-width: 768px)').matches) { try { localStorage.setItem('rpg-duda-menu', v ? '0' : '1') } catch { /* ignora */ } }
+    if (window.matchMedia('(min-width: 768px)').matches) { try { localStorage.setItem(MENU_KEY, v ? '0' : '1') } catch { /* ignora */ } }
     return !v
   })
   const pickTab = (id: string) => { setTab(id); if (!window.matchMedia('(min-width: 768px)').matches) setMenu(false) }
