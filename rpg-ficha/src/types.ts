@@ -72,4 +72,7 @@ export const NPC_KINDS = [
 export const kindOf = (id: string) => NPC_KINDS.find(k => k.id === id) ?? NPC_KINDS[0]
 
 export const vitalOf = (s: Sheet, k: string): Vital => s.vitals[k] ?? { cur: 0, max: 0 }
-export const newId = () => crypto.randomUUID()
+export const newId = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}` // fallback para páginas sem HTTPS

@@ -2,7 +2,7 @@
 import { ReactNode, useId, useState } from 'react'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import { BUCKET, supabase } from '../lib/supabase'
-import { FRAMES } from '../types'
+import { FRAMES, newId } from '../types'
 
 export const inputBase = 'rounded-lg border border-purple-500/30 bg-zinc-950 px-3 py-2 text-zinc-100 outline-none transition focus:border-amber-400'
 export const inputCls = `w-full ${inputBase}`
@@ -54,7 +54,7 @@ async function shrink(file: File, side = 1200): Promise<Blob> {
 // Envia um JPEG já pronto para o Storage do Supabase (pasta com o id do usuário) e devolve a URL pública
 export async function uploadBlob(blob: Blob): Promise<string> {
   const { data: { user } } = await supabase.auth.getUser()
-  const path = `${user!.id}/${crypto.randomUUID()}.jpg`
+  const path = `${user!.id}/${newId()}.jpg`
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' })
   if (error) throw error
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl

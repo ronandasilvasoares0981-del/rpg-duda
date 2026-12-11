@@ -62,6 +62,16 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
   const tabs = TABS.filter(t => !t.show || t.show({ kind, readOnly, canOpenNpc: !!onOpenNpc }))
   const { Page } = tabs.find(t => t.id === tab) ?? tabs[0]
   const isNpc = kind === 'npc'
+  const saveText = readOnly ? 'Somente leitura' : STATUS_TEXT[status]
+  const saveDot = readOnly ? 'bg-zinc-500' : status === 'error' ? 'bg-red-500' : status === 'saved' ? 'bg-green-500' : 'bg-amber-400'
+
+  // Esc fecha o menu quando ele cobre a tela (celular)
+  useEffect(() => {
+    if (!menu) return
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !window.matchMedia('(min-width: 768px)').matches) setMenu(false) }
+    document.addEventListener('keydown', esc)
+    return () => document.removeEventListener('keydown', esc)
+  }, [menu])
 
   // Depois de trocar de aba pela busca, rola até o item e o destaca
   useEffect(() => {
@@ -103,9 +113,19 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
             <ArrowLeft size={16} /><span className="hidden sm:inline">Voltar</span>
           </button>
         )}
-        <span className="shrink-0 whitespace-nowrap text-lg font-bold tracking-wide text-amber-400 sm:text-xl">📖 RPG DUDA</span>
+        <span className="shrink-0 whitespace-nowrap text-lg font-bold tracking-wide text-amber-400 sm:text-xl" aria-label="RPG DUDA">📖<span className="hidden min-[400px]:inline"> RPG DUDA</span></span>
         <SearchBar onGo={goTo} />
+        {/* Estado do salvamento sempre visível (antes só aparecia dentro do menu, que no celular fica fechado) */}
+        <span role="status" title={saveText} className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-zinc-400">
+          <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${saveDot} ${status === 'saving' || status === 'dirty' ? 'animate-pulse' : ''}`} />
+          <span className="hidden lg:inline">{saveText}</span><span className="sr-only lg:hidden">{saveText}</span>
+        </span>
       </header>
+      {status === 'error' && (
+        <p className="border-b border-red-500/50 bg-red-500/10 px-4 py-2 text-center text-sm text-red-200" role="alert">
+          ⚠️ Não foi possível salvar: {error || 'erro desconhecido'}. O que você digitou continua na tela; tentaremos salvar de novo na próxima alteração.
+        </p>
+      )}
       {doPlayer && (
         <p className="border-b border-amber-400/40 bg-amber-400/10 px-4 py-2 text-center text-sm text-amber-300" role="status">
           👑 Modo mestre: você está na ficha de <b>{sheet.name || 'player sem nome'}</b>. As alterações são salvas na ficha dele.
@@ -128,14 +148,14 @@ export default function App({ onBack, doPlayer, onOpenNpc, initialTab = 'ficha',
         className={`fixed inset-x-0 bottom-0 top-16 z-10 bg-black/60 transition-opacity duration-300 md:hidden ${menu ? 'opacity-100' : 'pointer-events-none opacity-0'}`} />
       {/* Barra lateral: desliza para dentro/fora. No celular fica por cima do conteúdo; no computador empurra o conteúdo. */}
       <nav id="menu-lateral" aria-label="Seções da ficha" {...({ inert: menu ? undefined : '' } as object)}
-        className={`fixed bottom-0 left-0 top-16 z-30 flex w-64 flex-col gap-1 overflow-y-auto border-r border-purple-500/30 bg-zinc-950 p-4 transition-all duration-300 ease-out md:sticky md:z-auto md:h-[calc(100vh-4rem)] md:w-56 md:shrink-0 lg:w-64 ${menu ? 'translate-x-0 md:ml-0' : '-translate-x-full shadow-none md:translate-x-0 md:-ml-56 lg:-ml-64'}`}>
+        className={`fixed bottom-0 left-0 top-16 z-30 flex w-64 max-w-[85vw] flex-col gap-1 overflow-y-auto border-r border-purple-500/30 bg-zinc-950 p-4 transition-all duration-300 ease-out md:sticky md:bottom-auto md:left-auto md:z-auto md:h-[calc(100vh-4rem)] md:w-56 md:max-w-none md:shrink-0 lg:w-64 ${menu ? 'translate-x-0 md:ml-0' : '-translate-x-full shadow-none md:translate-x-0 md:-ml-56 lg:-ml-64'}`}>
         {tabs.map(t => (
           <button key={t.id} onClick={() => pickTab(t.id)}
             className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-left transition ${tab === t.id ? 'bg-purple-700 text-amber-300' : 'text-zinc-400 hover:bg-zinc-900'}`}>
             {t.label}
           </button>
         ))}
-        <div className="mt-auto flex flex-col items-start gap-1 pt-4 text-xs" role="status">
+        <div className="mt-auto flex flex-col items-start gap-1 pt-4 text-xs">
           <span className={status === 'error' ? 'text-red-400' : 'text-zinc-500'}>{readOnly ? 'Somente leitura' : STATUS_TEXT[status]}</span>
           {status === 'error' && <span className="text-red-300">{error}</span>}
           <button className="text-zinc-400 hover:text-amber-400" onClick={() => supabase.auth.signOut()}>Sair</button>
